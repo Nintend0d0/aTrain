@@ -76,3 +76,5 @@ sudo journalctl -e -u aTrain.service
 ```
 
 You can put this behind a reverse proxy. If aTrain listens on `127.0.0.1` or `localhost` behind a proxy on the same machine, append `--allowed-host my.domain.com` in the 'ExecStart' line, with the host name the proxy serves. Without it, aTrain rejects requests under that host name, so the page does not load. The proxy must pass on the `Host` header and set `X-Forwarded-Proto`, otherwise aTrain rejects the socket.io connection and the page does not respond. To serve aTrain under a path such as `/atrain`, have the proxy strip that path and send it in the `X-Forwarded-Prefix` header.
+
+The proxy must also accept large request bodies, otherwise uploads of audio files fail. nginx allows only 1 MB by default and rejects larger uploads with status 413; `client_max_body_size 0;` in the server block removes that limit.

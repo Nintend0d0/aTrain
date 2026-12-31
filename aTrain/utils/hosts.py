@@ -28,11 +28,15 @@ def host_check_applies(host: str, allow_any_host: bool) -> bool:
 def allowed_hosts(extra_hosts: Iterable[str]) -> tuple[str, ...]:
     """Return the loopback names plus the `--allowed-host` names, lowercased and
     without duplicates. Raise ValueError for a name that can never match a Host
-    header, such as one with a scheme, port or path."""
+    header, such as one with a scheme, port or path, and for a wildcard other than
+    a leading "*."."""
     hosts = list(LOOPBACK_HOSTS)
     for name in extra_hosts:
         host = name.strip().lower()
-        if not host or ":" in host or "/" in host:
+        # A wildcard is only valid as a leading "*.": a single "*" would turn
+        # the check off and Starlette rejects any other position.
+        domain = host.removeprefix("*.")
+        if not domain or "*" in domain or ":" in host or "/" in host:
             raise ValueError(
                 f"Invalid --allowed-host {name!r}: give a host name only, "
                 "for example 'my.domain.com' or '*.domain.com'."

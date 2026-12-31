@@ -83,6 +83,12 @@ A reverse proxy on the same machine can also forward to aTrain on
 `127.0.0.1` and `localhost`, and keeps the origin check. `--allow-any-host`
 also works, but turns the host and origin check off entirely.
 
+`--allowed-host` also takes a wildcard: `*.domain.com` matches every name below
+`domain.com`, such as `a.domain.com` and `a.b.domain.com`, but not `domain.com`
+itself. Any name that someone else creates below the domain passes the host
+check too, so use a wildcard only for a domain where nobody else can create
+names.
+
 What a shared setup needs beyond that, such as separating the users' data,
 the service account and model downloads, is not documented yet;
 [#150](https://github.com/aTrainTranscription/aTrain/issues/150) tracks it.

@@ -50,8 +50,19 @@ def test_allowed_hosts_adds_proxy_host_names(extra, expected):
 
 
 @pytest.mark.parametrize(
-    "bad", ["", "  ", "https://my.domain.com", "my.domain.com:443", "my.domain.com/atrain"]
+    "bad",
+    [
+        "",
+        "  ",
+        "https://my.domain.com",
+        "my.domain.com:443",
+        "my.domain.com/atrain",
+        "*",
+        "*.",
+        "*domain.com",
+        "a.*.com",
+    ],
 )
-def test_allowed_hosts_rejects_what_never_matches_a_host_header(bad):
+def test_allowed_hosts_rejects_invalid_names(bad):
     with pytest.raises(ValueError):
         allowed_hosts([bad])
