@@ -6,20 +6,18 @@ from importlib.util import find_spec
 from pathlib import Path
 from typing import cast
 
-from platformdirs import user_data_path, user_documents_path
+from platformdirs import user_data_path, user_documents_path, user_log_path
 
 FLATPAK = bool(os.environ.get("FLATPAK_ID"))
 # pyannote requires an explicit opt-in/out for telemetry metrics and raises
-# ValueError on model load if unset. Default to opt-out for all runtimes
-# (Flatpak, MSIX, native pip on Linux/macOS/Windows, Docker); `setdefault`
-# respects an explicitly-set env var if an operator wants metrics on.
-os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "false")
+# ValueError on model load if unset. aTrain is offline by design, so telemetry
+# is off for all runtimes (Flatpak, MSIX, native pip on Linux/macOS/Windows,
+# Docker), even if the environment turns it on.
+os.environ["PYANNOTE_METRICS_ENABLED"] = "false"
+# Newer ONNX Runtime versions (used by faster-whisper's VAD) can send telemetry.
+os.environ["ORT_DISABLE_TELEMETRY"] = "1"
 LINUX = platform.system().lower() == "linux"
 MACOS = platform.system().lower() == "darwin"
-# pyannote requires an explicit opt-in/out for telemetry metrics
-if FLATPAK:
-    os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "false")
-
 # Keep `spawn` for Flatpak x86; avoid forcing it on Flatpak ARM.
 if FLATPAK and platform.machine().lower() not in {"aarch64", "arm64"}:
     try:
@@ -33,6 +31,16 @@ ATRAIN_DIR = (
     else (user_documents_path() / "aTrain")
 )
 MODELS_DIR = (user_data_path() / "models") if FLATPAK else (ATRAIN_DIR / "models")
+# The app name goes in as an argument. user_log_path() / "aTrain" would give a
+# different folder, for example %LOCALAPPDATA%\Logs\aTrain instead of the
+# %LOCALAPPDATA%\aTrain\Logs that docs/operations.md names. In a Flatpak the path
+# is written out. Flatpak before 1.13.1 does not set XDG_STATE_HOME, and platformdirs
+# would then use ~/.local/state, outside the app's folder ~/.var/app/<id>.
+EVENT_LOG_DIR = (
+    Path.home() / ".var/app" / os.environ["FLATPAK_ID"] / ".local/state/aTrain/log"
+    if FLATPAK
+    else user_log_path("aTrain", appauthor=False)
+)
 
 if FLATPAK:
     flatpak_required_models_dir = Path("/app/share/atrain-required-models")
